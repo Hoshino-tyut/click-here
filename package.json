@@ -1,0 +1,24 @@
+{
+  "name": "click-here",
+  "version": "1.0.0",
+  "description": "把几张软件截图变成一份能跟着点的离线互动教程。",
+  "scripts": {
+    "test": "node --experimental-strip-types --test tests/core.test.mjs",
+    "dev": "vite",
+    "build": "tsc && vite build --base=./",
+    "preview": "vite preview",
+    "test:e2e": "tsc && vite build --base=./ && playwright test"
+  },
+  "author": "Hoshino",
+  "license": "MIT",
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "prettier": "^3.10.3",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.8"
+  },
+  "type": "module",
+  "dependencies": {
+    "lucide": "^1.96.0"
+  }
+}
