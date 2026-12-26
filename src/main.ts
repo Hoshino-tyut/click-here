@@ -12,6 +12,8 @@ import {
 } from "./core";
 import { demo } from "./demo";
 import { download, restore, save, compress } from "./storage";
+import { documentFile } from "./guide";
+import { tempos, videoFile, webmType } from "./video";
 import { html } from "./export";
 
 const $ = <T extends HTMLElement = HTMLElement>(s: string) =>
@@ -229,7 +231,8 @@ for (const k of ["name", "title", "hint", "error"] as const) {
   };
 }
 function hideMenus() {
-  $("#project").hidden = $("#actions").hidden = true;
+  button("formats").setAttribute("aria-expanded", "false");
+  $("#formatsMenu").hidden = $("#project").hidden = $("#actions").hidden = true;
 }
 function menu(id: string, anchor: HTMLElement) {
   const node = $("#" + id),
@@ -245,7 +248,8 @@ function menu(id: string, anchor: HTMLElement) {
     Math.min(innerHeight - node.offsetHeight - 8, r.bottom + 6) + "px";
 }
 document.addEventListener("click", (e) => {
-  if (!(e.target as Element).closest("#files,.row button")) hideMenus();
+  if (!(e.target as Element).closest("#files,#formats,.videoLabel,.row button"))
+    hideMenus();
 });
 button("files").onclick = () => menu("project", button("files"));
 let dragging = -1;
@@ -324,7 +328,8 @@ function render() {
   $("#number").textContent = s
     ? "步骤 " + (index + 1) + " / " + p.steps.length
     : "截图画布";
-  for (const id of ["play", "export", "replace"]) button(id).disabled = !s;
+  for (const id of ["play", "export", "formats", "replace"])
+    button(id).disabled = !s;
   button("up").disabled = !index;
   button("down").disabled = index === p.steps.length - 1;
   $<HTMLFieldSetElement>("fieldset").disabled = !s;
@@ -442,6 +447,81 @@ window.ondrop = (e) => {
 };
 button("json").onclick = () => download(p, JSON.stringify(p), "json");
 button("export").onclick = () => download(p, html(p), "html");
+button("formats").onclick = () => {
+  menu("formatsMenu", button("formats"));
+  button("formats").setAttribute(
+    "aria-expanded",
+    String(!$("#formatsMenu").hidden),
+  );
+};
+const dialog = $<HTMLDialogElement>("dialog");
+async function generate(format: "markdown" | keyof typeof tempos) {
+  if (dialog.open || !p.steps.length) return;
+  const video = format !== "markdown";
+  const status = dialog.querySelector("p")!;
+  const bar = dialog.querySelector("progress")!;
+  const cancel = button("cancel");
+  const controller = new AbortController();
+  const { signal } = controller;
+  dialog.oncancel = (e) => {
+    e.preventDefault();
+    controller.abort();
+  };
+  cancel.onclick = () => controller.abort();
+  cancel.textContent = "取消导出";
+  $("#task").textContent = video
+    ? "导出视频 · WebM"
+    : "导出图文文档 · Markdown";
+  bar.hidden = false;
+  bar.max = p.steps.length;
+  const progress = (n: number) => {
+    bar.value = n;
+    status.textContent =
+      (video ? "正在录制" : "正在标注") +
+      "第 " +
+      n +
+      " / " +
+      bar.max +
+      " 步" +
+      (video ? "，请保持此页面在前台。" : "…");
+  };
+  progress(1);
+  dialog.showModal();
+  function failure(msg: string) {
+    bar.hidden = true;
+    status.textContent = msg;
+    cancel.textContent = "关闭";
+    dialog.oncancel = null;
+    cancel.onclick = () => dialog.close();
+  }
+  if (video && !webmType()) {
+    failure(
+      "当前浏览器不支持 WebM 视频录制（MediaRecorder 或画布捕获不可用）。请使用新版 Edge 或 Chrome，也可以导出 HTML 或图文文档。",
+    );
+    return;
+  }
+  try {
+    const project = structuredClone(p);
+    const file = video
+      ? await videoFile(project, tempos[format], progress, signal)
+      : await documentFile(project, progress, signal);
+    if (!signal.aborted) download(project, file, video ? "webm" : "md");
+    dialog.close();
+  } catch {
+    if (signal.aborted) dialog.close();
+    else
+      failure(
+        "导出失败，请检查截图是否有效、浏览器内存是否充足，或在新版 Edge 中重试。",
+      );
+  } finally {
+    controller.abort();
+  }
+}
+button("markdown").onclick = () => generate("markdown");
+button("video").onclick = () =>
+  generate(
+    $<HTMLSelectElement>("#tempo").value === "fast" ? "fast" : "standard",
+  );
 const preview = $<HTMLIFrameElement>("iframe");
 button("play").onclick = () => {
   preview.hidden = false;
@@ -458,6 +538,7 @@ window.onmessage = (e) => {
   }
 };
 window.onkeydown = (e) => {
+  if (dialog.open) return;
   if (e.key === "Escape") hideMenus();
   if (
     (e.ctrlKey || e.metaKey) &&

@@ -21,14 +21,16 @@ export async function save(p: Project) {
     tx.objectStore("projects").put(p, "draft");
   });
 }
-export function download(p: Project, data: string, ext: string) {
+export function download(p: Project, data: string | Blob, ext: string) {
   const a = document.createElement("a");
   a.download =
     (p.name.trim() || "未命名教程").replace(/[\\/:*?"<>|]/g, "_") + "." + ext;
   a.href = URL.createObjectURL(
-    new Blob([data], {
-      type: ext === "html" ? "text/html;charset=utf-8" : "application/json",
-    }),
+    data instanceof Blob
+      ? data
+      : new Blob([data], {
+          type: ext === "html" ? "text/html;charset=utf-8" : "application/json",
+        }),
   );
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 30000);

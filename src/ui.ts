@@ -4,6 +4,8 @@ import {
   ChevronDown,
   Play,
   Download,
+  FileText,
+  Video,
   Plus,
   ImagePlus,
   Images,
@@ -60,7 +62,7 @@ export const ui = `
 <div class="spacer"></div>
 <button id="files">${icon(FolderOpen)} 项目 ${icon(ChevronDown, 14)}</button>
 ${btn("play", Play, "试玩")}
-<button id="export">${icon(Download)} 导出 HTML</button>
+<div class="exports"><button id="export">${icon(Download)} 导出 HTML</button><button id="formats" title="更多导出格式" aria-label="更多导出格式" aria-expanded="false" aria-controls="formatsMenu">${icon(ChevronDown, 16)}</button></div>
 </header>
 <aside>
 <h2>${icon(Layers)} 教程步骤 <small id="count"></small><div class="spacer"></div>${btn("plus", Plus, "添加截图", true)}</h2>
@@ -87,6 +89,12 @@ ${btn("play", Play, "试玩")}
 <div class="coords">${["x", "y", "w", "h"].map((v, i) => '<label title="' + ["横坐标", "纵坐标", "宽度", "高度"][i] + '">' + v.toUpperCase() + '<input type="number" step="0.1" min="0" max="100" id="' + v + '">%</label>').join("")}</div>
 </fieldset>
 </aside>
+<nav id="formatsMenu" hidden>
+${btn("markdown", FileText, "导出图文文档")}
+<button id="video">${icon(Video)} 导出视频 <small>WebM</small></button>
+<label class="videoLabel">节奏<select id="tempo"><option value="standard">标准 · 3.2 秒/步</option><option value="fast">快速 · 1.8 秒/步</option></select></label>
+</nav>
+<dialog aria-labelledby="task"><h2 id="task"></h2><p role="status"></p><progress></progress><button id="cancel">取消导出</button></dialog>
 <nav id="project" hidden>${btn("new", FolderPlus, "新建项目")}${btn("import", FileUp, "导入 JSON")}${btn("json", FileDown, "导出 JSON")}${btn("demo", ScanLine, "载入演示项目")}</nav>
 <nav id="actions" hidden>${btn("up", ArrowUp, "上移")}${btn("down", ArrowDown, "下移")}${btn("copy", Copy, "复制步骤")}${btn("delete", Trash2, "删除步骤")}</nav>
 <input hidden id="picker" type="file"><output hidden></output>

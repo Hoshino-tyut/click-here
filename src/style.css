@@ -636,3 +636,87 @@ iframe {
     font-size: 13px;
   }
 }
+.exports {
+  display: flex;
+  order: 2;
+  background: var(--purple);
+  border-radius: 9px;
+}
+#export {
+  border-radius: 9px 0 0 9px;
+  padding-right: 10px;
+}
+#formats {
+  padding: 0 9px;
+  color: white;
+  border-left: 1px solid #ffffff50;
+  border-radius: 0 9px 9px 0;
+}
+#formats:hover,
+#formats[aria-expanded="true"] {
+  background: #5142d8;
+}
+#formatsMenu {
+  width: 210px;
+}
+.videoLabel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 10px 6px;
+  margin-top: 4px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+  color: #545870;
+}
+#tempo {
+  font: inherit;
+  color: inherit;
+  background: #f5f6fb;
+  padding: 6px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+}
+#formatsMenu small {
+  margin-left: auto;
+}
+#formatsMenu button:hover {
+  color: var(--purple);
+  background: var(--tint);
+}
+dialog {
+  width: min(400px, 92vw);
+  border: 0;
+  border-radius: 18px;
+  padding: 24px;
+  color: inherit;
+  box-shadow: 0 12px 50px #15132a30;
+}
+dialog::backdrop {
+  background: #15183066;
+}
+dialog h2 {
+  padding: 0;
+  height: auto;
+}
+dialog p {
+  line-height: 1.7;
+  color: #565d73;
+}
+dialog progress {
+  width: 100%;
+  accent-color: var(--purple);
+}
+dialog button {
+  margin: 18px 0 0 auto;
+  background: var(--tint);
+  color: var(--purple);
+}
+@media (max-width: 400px) {
+  header button {
+    padding-inline: 6px;
+  }
+  #formats {
+    padding-inline: 6px;
+  }
+}

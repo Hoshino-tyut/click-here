@@ -87,3 +87,51 @@ test("拒绝外链、未知版本、越界或损坏步骤", () => {
   }
   assert.throws(() => parseProject('{"version":2,"name":"x","steps":[]}'));
 });
+
+import { hotspot, section } from "../src/guide.ts";
+import { fit, cursorAt, placement, tempos, webmType } from "../src/video.ts";
+
+test("混合横竖屏截图等比居中，热点包含留白偏移", () => {
+  assert.deepEqual(fit(2560, 720), { x: 0, y: 180, w: 1280, h: 360 });
+  assert.deepEqual(hotspot({ x: 50, y: 50, w: 50, h: 50 }, fit(500, 1000)), {
+    x: 640,
+    y: 360,
+    w: 180,
+    h: 360,
+  });
+});
+test("光标走弧线，在点击前到达中心并停留", () => {
+  const a = { x: 100, y: 200 },
+    b = { x: 900, y: 200 };
+  assert.deepEqual(cursorAt(a, b, 0), a);
+  assert.ok(cursorAt(a, b, 0.38).y < 200);
+  assert.deepEqual(cursorAt(a, b, 0.68), b);
+  assert.deepEqual(cursorAt(a, b, 1), b);
+  assert.ok(tempos.fast > 0 && tempos.fast < tempos.standard);
+});
+test("气泡尊重指定方向，贴边时换边且不越界", () => {
+  const b = { x: 100, y: 350, w: 100, h: 60 };
+  assert.ok(placement(b, 150, "上").y < b.y);
+  const pos = placement({ ...b, y: 0 }, 150, "上");
+  assert.ok(pos.y > 60 && pos.x >= 0 && pos.x + pos.w <= 1280);
+});
+test("Markdown 保留多行说明，避免用户文字插入外部图片或标签", () => {
+  const md = section(
+    step("", "标题\n## 二", "![图](https://x)\n<script>"),
+    2,
+    "data:image/png;base64,AA==",
+  );
+  assert.equal(md.match(/^## /gm).length, 1);
+  assert.equal(md.match(/!\[/g).length, 1);
+  assert.ok(!md.includes("<script>"));
+  assert.ok(md.includes("  \n"));
+  assert.ok(md.endsWith("(data:image/png;base64,AA==)\n\n"));
+});
+test("空文案使用中文标题与引导", () => {
+  const md = section(step("", "  "), 1, "data:image/png;base64,AA==");
+  assert.match(md, /第 1 步 · 未命名步骤/);
+  assert.match(md, /点击截图中的高亮区域/);
+});
+test("没有 MediaRecorder 时安全返回不支持", () => {
+  assert.equal(webmType(), undefined);
+});
