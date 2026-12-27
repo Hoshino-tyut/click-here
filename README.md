@@ -1,72 +1,95 @@
 # 点这里 · ClickHere
 
-把几张软件截图变成一份能跟着点的离线互动教程。每张截图对应一步，在图上框出要点的按钮，写一句提示，就能把整个流程发给别人练习。
+**把几张软件截图，变成一份能跟着点的离线互动教程。** 每张截图是一步，在图上框出要点的按钮，写一句提示，导出一个文件发给对方，对方双击就能一步步练。
 
-**纯前端，无需账号或后端。** 截图、草稿和导出都在浏览器本地处理。v1.2 支持批量导入和逐步打码，可导出互动 HTML、自动演示 WebM 和图文 Markdown，每种格式都是一个独立文件。
+**Turn a few screenshots into an offline, click-along tutorial.** Each screenshot is one step. Draw a box around the button to click, write a short hint, and export a single file. The other person opens it and practices step by step.
 
-![点这里工作室，左侧管理步骤，中间框选截图热点，右侧编辑提示](docs/studio.png)
+纯前端，无需账号或后端。截图、草稿和导出都在浏览器本地处理。
+Frontend only. No account, no backend. Screenshots, drafts and exports stay in your browser.
 
-## 本地启动
+[简体中文](#简体中文) · [English](#english) · [MIT License](LICENSE)
 
-推荐 Node.js 22.18+。在仓库根目录用 PowerShell 运行以下命令。macOS 和 Linux 可将 `npm.cmd` 换成 `npm`。
+![点这里工作室：左侧步骤列表，中间框选热点，右侧编辑提示](docs/studio.png)
+
+---
+
+## 简体中文
+
+### 适合谁
+
+- 要教家人、同事或同学用某个软件，又不想一遍遍重复同样的步骤。
+- 想发一份教程，但对方不方便装软件、注册账号或联网看视频。
+- 截图里有账号、姓名等敏感信息，需要在分享前打码。
+
+### 本地试玩
+
+推荐 Node.js 22.18 及以上。
 
 ```powershell
+git clone https://github.com/Hoshino-tyut/click-here.git
+cd click-here
 npm.cmd ci
 npm.cmd run dev
 ```
 
-打开终端显示的本地地址，点击右上角的 **试玩**。首次打开会载入四步示例「如何创建相册」。模拟软件、照片和封面均由本地 Canvas 代码绘制。通过 **项目 → 载入演示项目** 可以重新体验。
+macOS 和 Linux 把 `npm.cmd` 换成 `npm`。打开终端显示的本地地址，点右上角 **试玩**。首次打开会载入四步示例「如何创建相册」，示例画面全部由本地代码绘制。之后可以在 **项目 → 载入演示项目** 重新体验。
 
-## 制作与分享
+<!-- 建议补充：如果以后把 dist/ 发布到 GitHub Pages，在这里放“在线试玩”链接，访客不用装 Node 就能体验工作室。 -->
 
-1. 选择 **项目 → 新建项目**，点击顶部名称改名。拖入多张 PNG、JPEG 或 WebP，也可以点击 **添加截图** 多选。每批按文件名自然排序后追加到末尾，如「截图1、截图2、截图10」。每张图生成一步，标题取自文件名，热点默认居中。可一次撤销整批导入。
-2. 拖动左侧卡片排序。点击卡片上的 **···** 可以上移、下移、复制或删除。**替换截图** 保留本步热点、提示和隐私框，请复查新截图中的位置。
-3. 在截图空白处拖出矩形。拖动矩形内部移动，拖动边角缩放。右侧的 X、Y 是左上角相对截图的位置，W、H 是宽高，单位均为百分比。画布缩放不会改变热点。
-4. 用 **隐私打码** 遮住敏感信息。写好标题、引导和点错提示，选择气泡位置。播放器会在指定方向空间不足时换边。工作室支持撤销和重做，最多保留 30 次操作，刷新后历史清空。
-5. 点击 **试玩** 检查整个流程，再点击 **导出 HTML**。把下载的文件直接发给对方即可。需要以后修改时，另存一份 **项目 → 导出 JSON**，可通过菜单或拖放重新导入。
+### 做一个教程
 
-![试玩时仅目标区域保持高亮，并显示本步引导](docs/preview.png)
+1. **项目 → 新建项目**，点顶部名称改名。拖入多张 PNG、JPEG 或 WebP，或点 **添加截图** 多选。每批按文件名自然排序后追加，例如「截图1、截图2、截图10」。
+2. 拖动左侧卡片调整顺序。
+3. 在截图上拖出矩形，框住要点的位置。拖动内部移动，拖动边角缩放。
+4. 需要时用 **隐私打码** 遮住敏感信息，写好标题、引导和点错提示。
+5. 点 **试玩** 检查，再点 **导出 HTML**，把下载的文件发给对方。想以后继续修改，另存一份 **项目 → 导出 JSON**。
 
-## 隐私打码
+![试玩时只有目标区域高亮，并显示本步引导](docs/preview.png)
 
-![第一张照片使用马赛克，第二张使用模糊，头像使用深色遮罩](docs/privacy.png)
+### 核心特性
 
-点击画布上方的 **隐私打码**，在截图上拖出一个框，选择 **深色遮罩**、**马赛克** 或 **模糊**。在空白处继续拖动可添加更多框。如要从已有框内部起笔，先在下拉菜单选择 **＋ 新增框**。点击框或从菜单选中它，拖动内部移动，拖动边角缩放，点击垃圾桶删除。点 **完成** 回到热点编辑。
+- **批量导入截图**：一次拖入多张，自动按文件名排序，每张生成一步，可一次撤销整批。
+- **互动 HTML**：导出的文件包含播放器、样式和图片，离线双击即可打开。点高亮区域进入下一步，点错会提示并闪烁目标。
+- **自动演示视频**：导出 1280 × 720 的无声 WebM，包含聚光灯、提示气泡、光标移动和点击波纹。
+- **图文 Markdown**：导出一个 `.md` 文件，截图以图片数据内嵌，带编号高亮框。
+- **像素级隐私打码**：深色遮罩、马赛克或模糊。导出时打码会写进图片像素，不再保留原图。
+- **本地草稿**：自动保存在浏览器 IndexedDB，支持撤销和重做。
 
-**账号、证件号等敏感内容请用深色遮罩，并向外多框一点。** 模糊和马赛克仍保留大致颜色与轮廓。很窄的区域会自动改用纯色保护，重叠区域优先保留深色遮罩。打码按步骤独立生效，同一截图多次出现时请逐步检查，也请检查文件名自动生成的标题和提示文字。
+![第一张照片用马赛克，第二张用模糊，头像用深色遮罩](docs/privacy.png)
 
-## 视频和图文导出
+**账号、证件号等敏感内容请用深色遮罩，并向外多框一点。** 模糊和马赛克仍会保留大致颜色与轮廓。导出的 JSON 也会固化打码，重新导入后无法撤掉已经固化的部分。
 
-点击顶栏 **导出 HTML** 右侧的下拉箭头，打开 **更多导出格式**。两种导出都按左侧列表的顺序生成，完成后自动下载。导出过程中可以点击 **取消导出** 或按 Esc，原项目保持不变。
+### 对方怎么打开
 
-- **导出视频** 默认使用标准节奏（约 3.2 秒/步），也可先将菜单下方的节奏改为快速（约 1.8 秒/步）。浏览器用 Canvas 和 MediaRecorder 实时录制 1280 × 720 的无声 WebM。完整截图等比居中，聚光灯、提示气泡、光标移动、点击波纹和步骤淡入淡出都录入视频。请保持页面在前台，切换标签页可能延长录制时间。气泡最多显示两行标题和五行提示，超长部分用省略号标记。若浏览器不支持 WebM 录制，可换用新版 Edge 或 Chrome。
-- **导出图文文档** 生成一个 UTF-8 编码的 `.md` 文件，包含项目名、步骤总数、每步标题、完整提示和带编号高亮框的截图。PNG 以 Base64 内嵌，无需图片目录。用支持 Data URL 图片的 Markdown 阅读器打开预览即可离线查看。纯文本模式会显示图片编码，部分平台会过滤内嵌图片。图片较多时文件会较大。
+双击 HTML，用允许本地文件运行脚本的现代浏览器打开。部分手机文件管理器和聊天软件的预览窗口会禁用脚本，请先保存文件，再用浏览器打开。
 
-生成过程只读取项目截图，不采集桌面、麦克风或摄像头，也不上传数据。
+| 快捷键 | 操作 |
+| --- | --- |
+| → / ← | 下一步 / 上一步 |
+| Enter / 空格 | 激活当前按钮，没有按钮聚焦时进入下一步 |
+| F | 切换聚焦和全景 |
+| R | 重玩 |
 
-## 离线播放
+### 目录结构
 
-双击 HTML，用允许本地文件执行 JavaScript 的现代浏览器打开。播放器、样式、文案和图片都在同一文件里。部分手机文件管理器和聊天应用的预览窗口会禁用脚本，请先保存文件，再选择用浏览器打开。
+```text
+click-here/
+├─ index.html            # 工作室入口
+├─ src/
+│  ├─ main.ts, ui.ts     # 工作室交互与布局
+│  ├─ core.ts            # 热点几何、排序、项目校验
+│  ├─ privacy.ts         # 像素打码与发布项目
+│  ├─ storage.ts         # 草稿、压缩、下载
+│  ├─ demo.ts            # 演示项目
+│  ├─ export.ts          # 组合离线 HTML
+│  ├─ player.js/.css     # 无依赖播放器
+│  ├─ guide.ts           # 画布标注与 Markdown
+│  └─ video.ts           # WebM 录制
+├─ tests/                # Node 单元测试与 Playwright 测试
+└─ docs/                 # 截图
+```
 
-点击高亮区域推进。点错时会显示提醒并闪烁目标。宽度不超过 700 像素时默认聚焦热点，可随时切换全景。教程只模拟操作，不会连接或修改真实软件。
-
-| 快捷键       | 操作                           |
-| ------------ | ------------------------------ |
-| →            | 下一步                         |
-| ←            | 上一步                         |
-| Enter / 空格 | 激活当前按钮，无按钮聚焦时推进 |
-| F            | 切换聚焦和全景                 |
-| R            | 重玩                           |
-| Esc          | 退出工作室试玩                 |
-
-## 草稿和隐私
-
-- IndexedDB 自动保留当前站点的一份草稿。切换浏览器、域名或端口会使用不同的存储空间。清理站点数据或退出无痕模式可能丢失草稿，重要项目请备份 JSON。
-- 本地草稿保留原始截图和可编辑的隐私框，使用共享设备时请留意浏览器的站点数据。**导出的 JSON 会把打码固化进图片**，重新导入后还可修改文案、热点和添加新框，无法撤掉已固化的打码。兼容旧版 v1 JSON 和草稿。
-- 编辑器画布和缩略图显示处理后的截图。试玩和 HTML 只嵌入已处理的打码图片。Markdown 会把打码和标注一起写进 PNG，WebM 在合成动效前处理截图。播放器的聚光灯仅用于引导点击。
-- 导入截图时将长边限制在 2560 像素以内，优先压缩成 WebP。打码后的图片以 PNG 导出，长教程会占用更多内存和磁盘空间。
-
-## 构建和测试
+### 构建和测试
 
 ```powershell
 npm.cmd test
@@ -74,29 +97,102 @@ npm.cmd run build
 npm.cmd run preview
 ```
 
-将构建生成的 `dist/` 发布到静态站点即可使用工作室。工作室需要 HTTP 服务，导出的独立 HTML 可以直接在本地运行。
+把 `dist/` 发布到静态站点即可部署工作室。工作室需要通过 HTTP 访问，导出的独立 HTML 可以直接在本地打开。
 
-端到端测试会重新构建并在本机 4173 端口启动临时预览服务。Windows 已安装 Edge 时可以直接运行以下命令。
+### 许可
 
-```powershell
-$env:BROWSER_CHANNEL = "msedge"
-npm.cmd run test:e2e
+[MIT](LICENSE) © 2026 Hoshino。Lucide 图标遵循[随附许可](public/LUCIDE-LICENSE.txt)。
+
+---
+
+## English
+
+### Who it is for
+
+- You keep explaining the same software steps to family, coworkers or classmates.
+- You want to send a tutorial, but the other person cannot easily install software, sign up, or watch a video online.
+- Your screenshots contain account names or other sensitive details that should be hidden before sharing.
+
+### Try it locally
+
+Node.js 22.18 or newer is recommended.
+
+```bash
+git clone https://github.com/Hoshino-tyut/click-here.git
+cd click-here
+npm ci
+npm run dev
 ```
 
-也可以在未设置 `BROWSER_CHANNEL` 时先用 `npx.cmd playwright install chromium` 安装测试浏览器，再运行端到端测试。
+Open the local address printed in the terminal and click **试玩 (Play)** in the top right. The first visit loads a four-step sample, "如何创建相册" (How to create an album), drawn entirely by local code. Use **项目 (Project) → 载入演示项目 (Load demo project)** to see it again.
 
-浏览器测试覆盖批量导入、隐私框编辑、断网导出和离线播放。测试会解码内嵌图片和 WebM 视频帧，检查打码区域与未打码区域的像素，并核对取消导出和缺少 MediaRecorder 时的提示。
+The studio interface is currently in Chinese; English glosses are added here to help you navigate.
 
-## 代码导航
+<!-- Suggested: if dist/ is later published to GitHub Pages, add a "Try online" link here so visitors can use the studio without installing Node. -->
 
-- `src/main.ts`、`ui.ts`、`style.css` 管理工作室交互和布局。
-- `src/core.ts` 实现热点几何、排序、项目校验和安全内联。
-- `src/privacy.ts` 处理像素打码，并生成只含已固化截图的发布项目。
-- `src/storage.ts` 处理草稿、压缩和下载，`src/demo.ts` 绘制演示项目。
-- `src/export.ts` 组合 `player.js` 和 `player.css`。试玩和离线文件共用这套无依赖播放器。
-- `src/guide.ts` 负责画布标注和 Markdown，`src/video.ts` 负责动画合成和 WebM 录制。
-- `tests/` 包含 Node 单元测试和 Playwright 浏览器测试。
+### Make a tutorial
 
-## 许可
+1. Choose **项目 → 新建项目 (New project)** and click the name at the top to rename it. Drop in several PNG, JPEG or WebP files, or click **添加截图 (Add screenshots)**. Each batch is appended in natural filename order, such as "截图1, 截图2, 截图10".
+2. Drag the cards on the left to reorder steps.
+3. Drag a rectangle on the screenshot around the spot to click. Drag inside to move it, drag a corner to resize.
+4. Use **隐私打码 (Privacy redaction)** to hide sensitive details if needed, and write the title, hint and wrong-click message.
+5. Click **试玩 (Play)** to check, then **导出 HTML (Export HTML)** and send the downloaded file. To keep editing later, also save **项目 → 导出 JSON (Export JSON)**.
 
-[MIT](LICENSE) © 2026 Hoshino。工作室使用的 Lucide 图标遵循[随附许可](public/LUCIDE-LICENSE.txt)。
+![Only the target area stays highlighted during playback](docs/preview.png)
+
+### Features
+
+- **Batch screenshot import**: drop several images at once, sorted by filename, one step per image, undo the whole batch at once.
+- **Interactive HTML**: one file with the player, styles and images, opened offline by double-clicking. Clicking the highlighted area advances; a wrong click shows a hint and flashes the target.
+- **Auto-play video**: export a silent 1280 × 720 WebM with spotlight, hint bubble, cursor movement and click ripple.
+- **Illustrated Markdown**: one `.md` file with screenshots embedded as image data and numbered highlight boxes.
+- **Pixel-level redaction**: dark cover, mosaic or blur. On export, redaction is baked into the image pixels and the original is not kept.
+- **Local drafts**: saved automatically in the browser's IndexedDB, with undo and redo.
+
+![Mosaic on the first photo, blur on the second, dark cover on the avatar](docs/privacy.png)
+
+**Use the dark cover for account numbers, ID numbers and similar secrets, and draw the box a little larger.** Blur and mosaic still keep rough colors and outlines. Exported JSON also bakes in redaction, so baked areas cannot be undone after re-import.
+
+### How the recipient opens it
+
+Double-click the HTML and open it in a modern browser that allows scripts in local files. Some phone file managers and chat app previews disable scripts; save the file first, then open it with a browser.
+
+| Key | Action |
+| --- | --- |
+| → / ← | Next / previous step |
+| Enter / Space | Activate the focused button, otherwise advance |
+| F | Toggle focus and overview |
+| R | Restart |
+
+### Project layout
+
+```text
+click-here/
+├─ index.html            # Studio entry
+├─ src/
+│  ├─ main.ts, ui.ts     # Studio interactions and layout
+│  ├─ core.ts            # Hotspot geometry, sorting, project validation
+│  ├─ privacy.ts         # Pixel redaction and published project
+│  ├─ storage.ts         # Drafts, compression, downloads
+│  ├─ demo.ts            # Demo project
+│  ├─ export.ts          # Offline HTML assembly
+│  ├─ player.js/.css     # Dependency-free player
+│  ├─ guide.ts           # Canvas annotation and Markdown
+│  └─ video.ts           # WebM recording
+├─ tests/                # Node unit tests and Playwright tests
+└─ docs/                 # Screenshots
+```
+
+### Build and test
+
+```bash
+npm test
+npm run build
+npm run preview
+```
+
+Publish `dist/` to any static host to deploy the studio. The studio needs HTTP; exported standalone HTML files open directly from disk.
+
+### License
+
+[MIT](LICENSE) © 2026 Hoshino. Lucide icons are under the [bundled license](public/LUCIDE-LICENSE.txt).
