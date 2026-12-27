@@ -1,20 +1,7 @@
 import { clamp, type Rect, type Project, type Step } from "./core.ts";
+import { picture, surface } from "./privacy.ts";
 
 export type Progress = (step: number) => void;
-export async function picture(step: Step) {
-  const img = new Image();
-  img.src = step.image;
-  await img.decode();
-  return img;
-}
-export function surface(width: number, height: number) {
-  const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) throw Error("无法创建画布");
-  return ctx;
-}
 export function hotspot(box: Rect, image: Rect): Rect {
   return {
     x: image.x + (image.w * box.x) / 100,
@@ -35,7 +22,11 @@ export function outline(ctx: CanvasRenderingContext2D, b: Rect, scale = 1) {
   ctx.lineWidth = 4 * scale;
   ctx.stroke();
 }
-function annotate(img: HTMLImageElement, step: Step, n: number) {
+function annotate(
+  img: HTMLImageElement | HTMLCanvasElement,
+  step: Step,
+  n: number,
+) {
   const ratio = Math.min(
     2560 / Math.max(img.width, img.height),
     Math.max(1, 800 / Math.max(img.width, img.height)),

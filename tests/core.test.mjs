@@ -135,3 +135,113 @@ test("空文案使用中文标题与引导", () => {
 test("没有 MediaRecorder 时安全返回不支持", () => {
   assert.equal(webmType(), undefined);
 });
+
+import { sortScreenshots, copyProject } from "../src/core.ts";
+import { pixels, publishProject } from "../src/privacy.ts";
+
+test("批量导入按文件名各段数字自然排序，保留重名顺序和输入列表", () => {
+  const files = [
+    "截图10-1.png",
+    "截图2-11.png",
+    "截图2-3.png",
+    "截图1.png",
+    "截图2-3.png",
+  ].map((name, i) => ({ name, i }));
+  assert.deepEqual(
+    sortScreenshots(files).map((f) => f.i),
+    [3, 2, 4, 1, 0],
+  );
+  assert.deepEqual(
+    files.map((f) => f.i),
+    [0, 1, 2, 3, 4],
+  );
+  assert.deepEqual(sortScreenshots([files[1]]), [files[1]]);
+});
+
+test("旧版项目补齐空隐私框，新步骤的默认热点和隐私框相互独立", () => {
+  const legacy = structuredClone(project);
+  delete legacy.steps[0].masks;
+  assert.deepEqual(parseProject(JSON.stringify(legacy)), project);
+  const a = step("", "A"),
+    b = step("", "B");
+  a.box.x = 5;
+  a.masks.push({ style: "solid", box: a.box });
+  assert.equal(b.box.x, 40);
+  assert.deepEqual(b.masks, []);
+});
+
+function maskedProject() {
+  const p = copyProject(project);
+  p.steps[0].masks = ["solid", "mosaic", "blur"].map((style) => ({
+    style,
+    box: { ...b },
+  }));
+  return p;
+}
+test("多框可独立编辑，撤销快照保留位置、样式和数量", () => {
+  const p = maskedProject(),
+    before = copyProject(p);
+  const masks = p.steps[0].masks;
+  masks[0].box.x = 10;
+  masks[1].style = "solid";
+  masks.splice(2, 1);
+  assert.deepEqual(before, maskedProject());
+  assert.deepEqual(parseProject(JSON.stringify(p)), p);
+});
+test("隐私框类型、样式和坐标异常均拒绝导入", () => {
+  for (const masks of [
+    null,
+    {},
+    [null],
+    [{ style: "toString", box: b }],
+    [{ style: "blur", box: { ...b, w: 0 } }],
+    [{ style: "mosaic", box: { ...b, y: 99 } }],
+    [{ style: "solid", box: { ...b, x: "0" } }],
+  ]) {
+    const p = maskedProject();
+    p.steps[0].masks = masks;
+    assert.throws(() => parseProject(JSON.stringify(p)), /隐私框/);
+  }
+});
+test("隐私框朝外取整，覆盖小数边缘且不越界", () => {
+  assert.deepEqual(pixels({ x: 12.1, y: 25, w: 24.5, h: 75 }, 101, 71), {
+    x: 12,
+    y: 17,
+    w: 25,
+    h: 54,
+  });
+});
+test("发布前固化图片，屏蔽额外原图字段，禁止内联未处理项目", async () => {
+  const p = maskedProject();
+  const raw = p.steps[0].image;
+  p.original = p.steps[0].box.original = p.steps[0].backup = raw;
+  p.steps.push(step("data:image/png;base64,Qg==", "其他"));
+  assert.throws(() => inlineData(p));
+  let count = 0;
+  const safe = await publishProject(p, {
+    bake: async (s) => {
+      count++;
+      assert.deepEqual(s.masks, maskedProject().steps[0].masks);
+      return "data:image/png;base64,Qw==";
+    },
+  });
+  assert.equal(count, 1);
+  assert.equal(inlineData(safe).includes(raw), false);
+  assert.deepEqual(safe.steps[0].masks, []);
+  assert.deepEqual(p.steps[0].masks, maskedProject().steps[0].masks);
+  assert.equal(p.steps[0].image, raw);
+  assert.deepEqual(safe.steps[1], p.steps[1]);
+});
+test("固化失败或返回原图时中止发布", async () => {
+  await assert.rejects(
+    publishProject(maskedProject(), { bake: async (s) => s.image }),
+  );
+  await assert.rejects(
+    publishProject(maskedProject(), {
+      bake: async () => {
+        throw Error("编码失败");
+      },
+    }),
+    /编码失败/,
+  );
+});

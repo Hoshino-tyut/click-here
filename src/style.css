@@ -720,3 +720,64 @@ dialog button {
     padding-inline: 6px;
   }
 }
+
+#privacy[aria-pressed="true"],
+#finishMasks {
+  color: var(--purple);
+  background: var(--tint);
+}
+#privacy span:empty {
+  display: none;
+}
+#maskTools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  background: white;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+#maskTools select {
+  background: #f5f6fb;
+  color: inherit;
+  font: inherit;
+  padding: 7px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+#maskTools button {
+  padding: 7px;
+}
+#removeMask {
+  color: #cf364b;
+}
+.mask {
+  position: absolute;
+  cursor: move;
+  outline: 1px dashed white;
+  box-shadow: 0 0 0 2px #22263a70;
+}
+.mask.selected {
+  outline: 2px solid var(--purple);
+  box-shadow: 0 0 0 4px white;
+  z-index: 1;
+}
+@media (max-width: 440px) {
+  .toolbar > svg,
+  .toolbar i,
+  #replace svg,
+  #finishMasks svg {
+    display: none;
+  }
+  .toolbar,
+  #maskTools {
+    padding-inline: 6px;
+    gap: 2px;
+  }
+  .toolbar button,
+  #maskTools button {
+    padding: 5px;
+    gap: 3px;
+  }
+}

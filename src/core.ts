@@ -1,4 +1,6 @@
 export type Rect = { x: number; y: number; w: number; h: number };
+export const maskStyles = { solid: "深色遮罩", mosaic: "马赛克", blur: "模糊" };
+export type Mask = { style: keyof typeof maskStyles; box: Rect };
 export const sides = ["自动", "上", "下", "左", "右"] as const;
 export type Step = {
   image: string;
@@ -7,6 +9,7 @@ export type Step = {
   error: string;
   side: (typeof sides)[number];
   box: Rect;
+  masks: Mask[];
 };
 export type Project = { version: 1; name: string; steps: Step[] };
 export function step(
@@ -22,6 +25,34 @@ export function step(
     error: "再试一次，点击高亮区域哦",
     side: "自动",
     box,
+    masks: [],
+  };
+}
+const filenames = new Intl.Collator("zh-CN-u-co-stroke", {
+  numeric: true,
+  sensitivity: "base",
+});
+export function sortScreenshots<T extends { name: string }>(files: T[]) {
+  return files.slice().sort((a, b) => filenames.compare(a.name, b.name));
+}
+
+function copyRect({ x, y, w, h }: Rect): Rect {
+  return { x, y, w, h };
+}
+// Copy only known fields. History shares immutable image strings, never rectangles.
+export function copyProject({ name, steps }: Project): Project {
+  return {
+    version: 1,
+    name,
+    steps: steps.map(({ image, title, hint, error, side, box, masks }) => ({
+      image,
+      title,
+      hint,
+      error,
+      side,
+      box: copyRect(box),
+      masks: masks.map((m) => ({ style: m.style, box: copyRect(m.box) })),
+    })),
   };
 }
 export const clamp = (x: number, min: number, max: number) =>
@@ -64,31 +95,53 @@ export function edit(
     h: clamp(d - t, 1, 100 - t),
   };
 }
-export function parseProject(raw: string): Project {
-  const p = JSON.parse(raw);
+function validRect(box: Rect) {
+  const { x, y, w, h } = box ?? {};
+  return (
+    [x, y, w, h].every(Number.isFinite) &&
+    x >= 0 &&
+    y >= 0 &&
+    w >= 1 &&
+    h >= 1 &&
+    x + w <= 100.000001 &&
+    y + h <= 100.000001
+  );
+}
+export function validateMasks(masks: Mask[]) {
+  if (
+    !Array.isArray(masks) ||
+    masks.some(
+      (m) =>
+        typeof m?.style !== "string" ||
+        !Object.hasOwn(maskStyles, m.style) ||
+        !validRect(m.box),
+    )
+  )
+    throw Error("隐私框样式或范围无效");
+}
+export function validateProject(p: Project): Project {
   if (p?.version !== 1 || typeof p.name !== "string" || !Array.isArray(p.steps))
     throw Error("项目格式或版本无效");
   for (const s of p.steps) {
-    const { x, y, w, h } = s?.box ?? {};
     if (
       ![s?.title, s?.hint, s?.error, s?.image].every(
         (v) => typeof v === "string",
       ) ||
       !/^data:image\/(png|jpeg|webp);base64,[\w+/]+=*$/.test(s.image) ||
       !sides.includes(s.side) ||
-      ![x, y, w, h].every(Number.isFinite) ||
-      x < 0 ||
-      y < 0 ||
-      w < 1 ||
-      h < 1 ||
-      x + w > 100.000001 ||
-      y + h > 100.000001
+      !validRect(s.box)
     )
       throw Error("步骤数据或热点范围无效");
+    if (s.masks === undefined) s.masks = []; // v1.0 / v1.1
+    validateMasks(s.masks);
   }
-  return p;
+  return copyProject(p);
+}
+export function parseProject(raw: string): Project {
+  return validateProject(JSON.parse(raw));
 }
 export function inlineData(project: Project) {
+  if (project.steps.some((s) => s.masks.length)) throw Error("请先固化隐私框");
   return JSON.stringify(project).replaceAll("<", "\\u003c");
 }
 export function reorder<T>(items: T[], from: number, to: number) {

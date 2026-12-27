@@ -59,7 +59,7 @@ test("截图操作、热点几何、排序和 JSON 往返", async ({ page }, inf
     buffer: png,
   });
   await page.click("#empty");
-  await page.setInputFiles("#picker", [file("一"), file("二")]);
+  await page.setInputFiles("#picker", [file("二"), file("一")]);
   const rows = page.locator(".row");
   await expect(rows).toHaveCount(2);
   const r = (await page.locator("#screen").boundingBox())!;
@@ -117,13 +117,15 @@ test("拖放图片与重复截图连续播放", async ({ page }) => {
       document.querySelector<HTMLImageElement>("#screen")!.src.split(",")[1],
     );
     const bytes = Uint8Array.from(raw, (c) => c.charCodeAt(0));
-    for (const name of ["A", "B"])
+    for (const name of ["截图10", "截图2"])
       transfer.items.add(
         new File([bytes], name + ".webp", { type: "image/webp" }),
       );
     window.dispatchEvent(new DragEvent("drop", { dataTransfer: transfer }));
   });
   await expect(page.locator(".row")).toHaveCount(6);
+  await expect(page.locator(".row b").nth(4)).toHaveText("截图2");
+  await expect(page.locator(".row b").nth(5)).toHaveText("截图10");
   await page.click("#play");
   const preview = page.frameLocator("iframe");
   for (let n = 1; n <= 6; n++) {

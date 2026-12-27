@@ -34,8 +34,10 @@ import {
   Undo2,
   Redo2,
   ScanLine,
+  ShieldCheck,
+  Check,
 } from "lucide";
-import { sides } from "./core";
+import { sides, maskStyles } from "./core";
 export function icon(nodes: IconNode, size = 18) {
   return `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">${nodes
     .map(
@@ -54,6 +56,9 @@ function btn(id: string, node: IconNode, title: string, only = false) {
   return `<button id="${id}" title="${title}" aria-label="${title}">${icon(node)}${only ? "" : title}</button>`;
 }
 export const rowTemplate = `${icon(GripVertical, 16)}<img alt=""><div><small></small><b></b></div><button aria-label="步骤菜单">${icon(Ellipsis, 17)}</button>`;
+export const handles = ["nw", "ne", "se", "sw", "n", "e", "s", "w"]
+  .map((d) => '<em data-dir="' + d + '"></em>')
+  .join("");
 export const ui = `
 <header>
 <div class="brand"><img width="36" src="./logo.svg" alt="">点这里</div>
@@ -67,16 +72,24 @@ ${btn("play", Play, "试玩")}
 <aside>
 <h2>${icon(Layers)} 教程步骤 <small id="count"></small><div class="spacer"></div>${btn("plus", Plus, "添加截图", true)}</h2>
 <div id="list"></div>
-<button id="add">${icon(ImagePlus, 24)}<b>添加截图</b><small>点击或拖拽图片到这里</small></button>
+<button id="add">${icon(ImagePlus, 24)}<b>添加截图</b><small>多选或拖入，按文件名排序</small></button>
 </aside>
 <main>
-<div class="toolbar">${icon(Images)}<b id="number"></b><div class="spacer"></div>${btn("replace", Replace, "替换截图")}<i></i>${btn("undo", Undo2, "撤销", true)}${btn("redo", Redo2, "重做", true)}</div>
+<div class="toolbar">${icon(Images)}<b id="number"></b><div class="spacer"></div><button id="privacy" aria-pressed="false">${icon(ShieldCheck)}隐私打码<span></span></button>${btn("replace", Replace, "替换截图")}<i></i>${btn("undo", Undo2, "撤销", true)}${btn("redo", Redo2, "重做", true)}</div>
+<div id="maskTools" hidden>
+<select id="maskSelect" aria-label="选择隐私框"></select>
+<select id="maskStyle" aria-label="打码样式">${Object.entries(maskStyles)
+  .map(([key, label]) => '<option value="' + key + '">' + label + "</option>")
+  .join("")}</select>
+${btn("removeMask", Trash2, "删除隐私框", true)}
+<div class="spacer"></div>${btn("finishMasks", Check, "完成")}
+</div>
 <section id="work">
-<div id="viewport"><div id="frame"><img id="screen" alt="当前步骤截图" draggable="false"><div id="box">${["nw", "ne", "se", "sw", "n", "e", "s", "w"].map((d) => '<em data-dir="' + d + '"></em>').join("")}</div></div></div>
+<div id="viewport"><div id="frame"><div id="box">${handles}</div><div id="maskBoxes"></div></div></div>
 <button id="empty">${icon(ImagePlus, 30)} 选择或拖入截图，开始制作</button>
 <div class="dock">${btn("minus", Minus, "缩小", true)}<button id="zoom" title="重置缩放">100%</button>${btn("more", Plus, "放大", true)}<i></i>${btn("fit", Maximize, "适应画布", true)}</div>
 </section>
-<div class="help">${icon(MousePointer2, 16)} 在截图上拖拽框选热点，拖动边框调整大小</div>
+<div class="help">${icon(MousePointer2, 16)}<span></span></div>
 </main>
 <aside id="settings">
 <h2>${icon(SlidersHorizontal)} 步骤设置</h2>

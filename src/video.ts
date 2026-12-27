@@ -1,13 +1,6 @@
+import { picture, surface } from "./privacy.ts";
 import { clamp, type Project, type Rect, type Step } from "./core.ts";
-import {
-  surface,
-  picture,
-  hotspot,
-  outline,
-  font,
-  purple,
-  type Progress,
-} from "./guide.ts";
+import { hotspot, outline, font, purple, type Progress } from "./guide.ts";
 
 const W = 1280,
   H = 720;
@@ -131,7 +124,7 @@ function bubble(c: Context, b: Rect, s: Step, n: number, total: number) {
 }
 function scene(
   c: Context,
-  img: HTMLImageElement,
+  img: HTMLImageElement | HTMLCanvasElement,
   s: Step,
   n: number,
   total: number,

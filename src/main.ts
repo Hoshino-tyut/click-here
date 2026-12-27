@@ -1,7 +1,12 @@
 import "./style.css";
-import { ui, rowTemplate } from "./ui";
+import { ui, rowTemplate, handles } from "./ui";
 import {
   clamp,
+  copyProject,
+  validateProject,
+  sortScreenshots,
+  type Mask,
+  type Step,
   edit,
   reorder,
   step,
@@ -15,15 +20,18 @@ import { download, restore, save, compress } from "./storage";
 import { documentFile } from "./guide";
 import { tempos, videoFile, webmType } from "./video";
 import { html } from "./export";
+import { picture, publishProject, redact, surface } from "./privacy";
 
 const $ = <T extends HTMLElement = HTMLElement>(s: string) =>
   document.querySelector<T>(s)!;
 const input = (id: string) => $<HTMLInputElement>("#" + id);
 const button = (id: string) => $<HTMLButtonElement>("#" + id);
 let failed = false;
-const draft = await restore().catch(() => {
-  failed = true;
-});
+const draft = await restore()
+  .then((p) => p && validateProject(p))
+  .catch(() => {
+    failed = true;
+  });
 let p: Project = draft || demo(),
   index = 0,
   zoom = 1;
@@ -31,9 +39,9 @@ const current = () => p.steps[index];
 $("#app").innerHTML = ui;
 const list = $("#list"),
   frame = $("#frame"),
-  screen = $<HTMLImageElement>("#screen"),
   viewport = $("#viewport"),
   box = $("#box");
+let source = new Image();
 let toastTimer = 0,
   revision = 0;
 function toast(msg: string) {
@@ -62,7 +70,7 @@ const undo: Snapshot[] = [],
 // Copy mutable fields and share immutable image strings across undo entries.
 function snapshot() {
   return {
-    project: { ...p, steps: p.steps.map((s) => ({ ...s, box: { ...s.box } })) },
+    project: copyProject(p),
     index,
   };
 }
@@ -87,21 +95,21 @@ function historyMove(from: Snapshot[], to: Snapshot[]) {
 button("undo").onclick = () => historyMove(undo, redo);
 button("redo").onclick = () => historyMove(redo, undo);
 function size() {
-  if (!screen.naturalWidth) return;
+  if (!source.naturalWidth) return;
   const scale =
     zoom *
     Math.min(
-      (viewport.clientWidth - 56) / screen.naturalWidth,
-      (viewport.clientHeight - 42) / screen.naturalHeight,
+      (viewport.clientWidth - 56) / source.naturalWidth,
+      (viewport.clientHeight - 42) / source.naturalHeight,
     );
-  frame.style.width = screen.naturalWidth * scale + "px";
-  frame.style.height = screen.naturalHeight * scale + "px";
+  frame.style.width = source.naturalWidth * scale + "px";
+  frame.style.height = source.naturalHeight * scale + "px";
   $("#zoom").textContent = Math.round(zoom * 100) + "%";
 }
 function changeZoom(n: number) {
   zoom = clamp(n, 0.4, 3);
   size();
-  const b = current()?.box;
+  const b = (masking && current()?.masks[selected]?.box) || current()?.box;
   if (b) {
     viewport.scrollLeft =
       frame.offsetLeft +
@@ -116,17 +124,19 @@ function changeZoom(n: number) {
 button("minus").onclick = () => changeZoom(zoom - 0.2);
 button("more").onclick = () => changeZoom(zoom + 0.2);
 button("zoom").onclick = button("fit").onclick = () => changeZoom(1);
-screen.onload = size;
 new ResizeObserver(size).observe(viewport);
 const keys = ["x", "y", "w", "h"] as const;
-function paint() {
-  const b = current().box;
-  Object.assign(box.style, {
+function place(el: HTMLElement, b: Rect) {
+  Object.assign(el.style, {
     left: b.x + "%",
     top: b.y + "%",
     width: b.w + "%",
     height: b.h + "%",
   });
+}
+function paint() {
+  const b = current().box;
+  place(box, b);
   for (const k of keys) input(k).value = String(+b[k].toFixed(2));
 }
 keys.forEach(
@@ -150,8 +160,129 @@ button("reset").onclick = () => {
   paint();
   persist();
 };
+// Reuse only already redacted thumbnails when the step list is rebuilt.
+const thumbs = new WeakMap<
+  Step,
+  { image: string; masks: string; url: string }
+>();
+function thumbnail(s: Step, img: HTMLCanvasElement | HTMLImageElement) {
+  const ratio = Math.min(1, 240 / Math.max(img.width, img.height));
+  const ctx = surface(
+    Math.max(1, Math.round(img.width * ratio)),
+    Math.max(1, Math.round(img.height * ratio)),
+  );
+  ctx.drawImage(img, 0, 0, ctx.canvas.width, ctx.canvas.height);
+  const url = ctx.canvas.toDataURL();
+  thumbs.set(s, { image: s.image, masks: JSON.stringify(s.masks), url });
+  return url;
+}
+async function showThumbnail(s: Step, thumb: HTMLImageElement) {
+  if (!s.masks.length) {
+    thumb.src = s.image;
+    return;
+  }
+  const cache = thumbs.get(s);
+  if (
+    cache &&
+    cache.image === s.image &&
+    cache.masks === JSON.stringify(s.masks)
+  ) {
+    thumb.src = cache.url;
+    return;
+  }
+  try {
+    const img = await picture(s);
+    if (thumb.isConnected) thumb.src = thumbnail(s, img);
+  } catch {
+    toast("无法显示打码缩略图");
+  }
+}
+function drawScreenshot() {
+  const thumb = $<HTMLImageElement>(".row.active img");
+  frame.querySelector("#screen")?.remove();
+  thumb.removeAttribute("src");
+  try {
+    const masks = current().masks;
+    const visible = masks.length ? redact(source, masks) : source;
+    visible.id = "screen";
+    visible.setAttribute("aria-label", "当前步骤截图");
+    frame.prepend(visible);
+    thumb.src = masks.length ? thumbnail(current(), visible) : current().image;
+  } catch {
+    toast("打码失败，已隐藏截图，请检查图片或重试");
+  }
+}
+let masking = false,
+  selected = -1;
+const maskSelect = $<HTMLSelectElement>("#maskSelect");
+const maskStyle = $<HTMLSelectElement>("#maskStyle");
+function maskControls() {
+  const masks = current()?.masks ?? [];
+  const active = masks[selected];
+  $("#privacy span").textContent = masks.length ? String(masks.length) : "";
+  button("privacy").setAttribute("aria-pressed", String(masking));
+  $("#maskTools").hidden = !masking;
+  box.hidden = masking;
+  $(".help span").textContent = masking
+    ? "拖拽画框，选中后可移动或缩放。敏感文字建议用深色遮罩"
+    : "在截图上拖拽框选热点，拖动边框调整大小";
+  const layer = $("#maskBoxes");
+  layer.replaceChildren();
+  if (!masking) return;
+  maskSelect.replaceChildren(new Option("＋ 新增框", "-1"));
+  masks.forEach((m, i) => {
+    maskSelect.add(new Option("隐私框 " + (i + 1), String(i)));
+    const el = document.createElement("div");
+    el.dataset.mask = String(i);
+    el.className = "mask";
+    if (i === selected) {
+      el.classList.add("selected");
+      el.innerHTML = handles;
+    }
+    place(el, m.box);
+    layer.append(el);
+  });
+  maskSelect.value = String(selected);
+  button("removeMask").disabled = !active;
+  if (active) maskStyle.value = active.style;
+}
+function toggleMasks() {
+  masking = !masking;
+  selected = masking ? current().masks.length - 1 : -1;
+  maskControls();
+}
+button("privacy").onclick = button("finishMasks").onclick = toggleMasks;
+maskSelect.onchange = () => {
+  selected = Number(maskSelect.value);
+  maskControls();
+};
+maskStyle.onchange = () => {
+  const active = current().masks[selected];
+  if (!active) return;
+  remember();
+  active.style = maskStyle.value as Mask["style"];
+  drawScreenshot();
+  persist();
+};
+button("removeMask").onclick = () => {
+  if (selected < 0) return;
+  remember();
+  current().masks.splice(selected, 1);
+  selected = Math.min(selected, current().masks.length - 1);
+  drawScreenshot();
+  maskControls();
+  persist();
+};
 let gesture:
-  { x: number; y: number; mode: string; box: Rect; id: number } | undefined;
+  | {
+      x: number;
+      y: number;
+      mode: string;
+      box: Rect;
+      id: number;
+      changed: boolean;
+    }
+  | undefined;
 function point(e: PointerEvent) {
   const r = frame.getBoundingClientRect();
   return {
@@ -160,12 +291,23 @@ function point(e: PointerEvent) {
   };
 }
 frame.onpointerdown = (e) => {
-  if (e.button || gesture) return;
+  if (e.button || gesture || !source.naturalWidth) return;
   const el = e.target as HTMLElement;
+  const region = el.closest<HTMLElement>("[data-mask]");
+  let mode = el.dataset.dir || (el === box ? "move" : "draw");
+  if (masking && region && selected >= 0) {
+    selected = Number(region.dataset.mask);
+    mode = el.dataset.dir || "move";
+    maskControls();
+  }
   gesture = {
     ...point(e),
-    mode: el.dataset.dir || (el === box ? "move" : "draw"),
-    box: current().box,
+    mode,
+    changed: false,
+    box:
+      masking && mode !== "draw"
+        ? current().masks[selected].box
+        : current().box,
     id: e.pointerId,
   };
   frame.setPointerCapture(e.pointerId);
@@ -174,17 +316,33 @@ frame.onpointermove = (e) => {
   const g = gesture;
   if (!g || g.id !== e.pointerId) return;
   const { x, y } = point(e);
-  if (current().box === g.box) {
+  if (!g.changed) {
     if (Math.hypot(x - g.x, y - g.y) < 0.35) return;
     remember();
+    g.changed = true;
+    if (masking && g.mode === "draw") {
+      selected = current().masks.length;
+      current().masks.push({
+        style: maskStyle.value as Mask["style"],
+        box: g.box,
+      });
+      maskControls();
+    }
   }
-  current().box = edit(g.box, g.mode, g.x, g.y, x - g.x, y - g.y);
-  paint();
+  const next = edit(g.box, g.mode, g.x, g.y, x - g.x, y - g.y);
+  if (masking) {
+    current().masks[selected].box = next;
+    place($(".mask.selected"), next);
+    drawScreenshot();
+  } else {
+    current().box = next;
+    paint();
+  }
 };
 frame.onlostpointercapture = () => {
   if (gesture) {
+    if (gesture.changed) persist();
     gesture = undefined;
-    persist();
   }
 };
 const positions = document.querySelectorAll<HTMLButtonElement>(".sides button");
@@ -260,6 +418,9 @@ function move(to: number) {
   refresh();
 }
 function render() {
+  gesture = undefined;
+  frame.querySelector("#screen")?.remove();
+  source = new Image();
   hideMenus();
   updateHistory();
   input("name").value = p.name;
@@ -272,7 +433,8 @@ function render() {
     row.innerHTML = rowTemplate;
     row.tabIndex = 0;
     row.draggable = true;
-    row.querySelector("img")!.src = s.image;
+    const thumb = row.querySelector("img")!;
+    if (i !== index || !s.masks.length) showThumbnail(s, thumb);
     row.querySelector("small")!.textContent =
       "步骤 " + String(i + 1).padStart(2, "0");
     row.querySelector("b")!.textContent = s.title || "未命名步骤";
@@ -328,7 +490,7 @@ function render() {
   $("#number").textContent = s
     ? "步骤 " + (index + 1) + " / " + p.steps.length
     : "截图画布";
-  for (const id of ["play", "export", "formats", "replace"])
+  for (const id of ["play", "export", "formats", "replace", "privacy"])
     button(id).disabled = !s;
   button("up").disabled = !index;
   button("down").disabled = index === p.steps.length - 1;
@@ -338,9 +500,24 @@ function render() {
   mark();
   frame.hidden = $(".dock").hidden = $(".help").hidden = !s;
   $("#empty").hidden = !!s;
+  if (!s) masking = false;
+  selected = masking ? s.masks.length - 1 : -1;
+  maskControls();
   if (!s) return;
   zoom = 1;
-  screen.src = s.image;
+  const img = source;
+  img.draggable = false;
+  img.onload = () => {
+    if (source !== img) return;
+    if (s.masks.length) drawScreenshot();
+    size();
+  };
+  img.src = s.image;
+  if (!s.masks.length) {
+    img.id = "screen";
+    img.alt = "当前步骤截图";
+    frame.prepend(img);
+  }
   paint();
   size();
 }
@@ -404,7 +581,7 @@ async function receive(files: File[], mode: string) {
       return;
     }
     const steps = [];
-    for (const f of files) {
+    for (const f of sortScreenshots(files)) {
       if (!/^image\/(jpeg|png|webp)$/.test(f.type)) throw Error();
       steps.push(step(await compress(f), f.name.replace(/\.[^.]+$/, "")));
     }
@@ -417,6 +594,7 @@ async function receive(files: File[], mode: string) {
       p.steps.push(...steps);
     }
     refresh();
+    if (steps.length > 1) toast("已按文件名顺序添加 " + steps.length + " 步");
   } catch {
     toast(
       mode === "import"
@@ -445,8 +623,8 @@ window.ondrop = (e) => {
     files.length === 1 && /\.json$/i.test(files[0].name) ? "import" : "add",
   );
 };
-button("json").onclick = () => download(p, JSON.stringify(p), "json");
-button("export").onclick = () => download(p, html(p), "html");
+button("json").onclick = () => generate("json");
+button("export").onclick = () => generate("html");
 button("formats").onclick = () => {
   menu("formatsMenu", button("formats"));
   button("formats").setAttribute(
@@ -455,9 +633,11 @@ button("formats").onclick = () => {
   );
 };
 const dialog = $<HTMLDialogElement>("dialog");
-async function generate(format: "markdown" | keyof typeof tempos) {
-  if (dialog.open || !p.steps.length) return;
-  const video = format !== "markdown";
+async function generate(
+  format: "markdown" | "json" | "html" | "preview" | keyof typeof tempos,
+) {
+  if (dialog.open || (!p.steps.length && format !== "json")) return;
+  const video = format === "fast" || format === "standard";
   const status = dialog.querySelector("p")!;
   const bar = dialog.querySelector("progress")!;
   const cancel = button("cancel");
@@ -471,13 +651,15 @@ async function generate(format: "markdown" | keyof typeof tempos) {
   cancel.textContent = "取消导出";
   $("#task").textContent = video
     ? "导出视频 · WebM"
-    : "导出图文文档 · Markdown";
+    : format === "markdown"
+      ? "导出图文文档 · Markdown"
+      : "正在处理截图";
   bar.hidden = false;
   bar.max = p.steps.length;
   const progress = (n: number) => {
     bar.value = n;
     status.textContent =
-      (video ? "正在录制" : "正在标注") +
+      (video ? "正在录制" : format === "markdown" ? "正在标注" : "正在处理") +
       "第 " +
       n +
       " / " +
@@ -501,7 +683,25 @@ async function generate(format: "markdown" | keyof typeof tempos) {
     return;
   }
   try {
-    const project = structuredClone(p);
+    if (format === "html" || format === "json" || format === "preview") {
+      const output = await publishProject(p, { progress, signal });
+      dialog.close();
+      if (signal.aborted) return;
+      if (format === "preview") {
+        preview.hidden = false;
+        preview.srcdoc = html(output, true);
+      } else {
+        download(
+          output,
+          format === "html" ? html(output) : JSON.stringify(output),
+          format,
+        );
+        if (format === "json" && p.steps.some((s) => s.masks.length))
+          toast("JSON 已固化打码，原框仅可在本地草稿中修改");
+      }
+      return;
+    }
+    const project = copyProject(p);
     const file = video
       ? await videoFile(project, tempos[format], progress, signal)
       : await documentFile(project, progress, signal);
@@ -523,12 +723,9 @@ button("video").onclick = () =>
     $<HTMLSelectElement>("#tempo").value === "fast" ? "fast" : "standard",
   );
 const preview = $<HTMLIFrameElement>("iframe");
-button("play").onclick = () => {
-  preview.hidden = false;
-  preview.srcdoc = html(p, true);
-  preview.onload = () => {
-    if (!preview.hidden) preview.contentWindow?.focus();
-  };
+button("play").onclick = () => generate("preview");
+preview.onload = () => {
+  if (!preview.hidden) preview.contentWindow?.focus();
 };
 window.onmessage = (e) => {
   if (e.source === preview.contentWindow && e.data === "close-preview") {
@@ -539,6 +736,14 @@ window.onmessage = (e) => {
 };
 window.onkeydown = (e) => {
   if (dialog.open) return;
+  if (
+    masking &&
+    !gesture &&
+    !(e.target as Element).matches("input,textarea,select")
+  ) {
+    if (e.key === "Escape") toggleMasks();
+    if (e.key === "Delete") button("removeMask").click();
+  }
   if (e.key === "Escape") hideMenus();
   if (
     (e.ctrlKey || e.metaKey) &&

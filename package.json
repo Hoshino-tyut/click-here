@@ -1,6 +1,6 @@
 {
   "name": "click-here",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "把几张软件截图变成一份能跟着点的离线互动教程。",
   "scripts": {
     "test": "node --experimental-strip-types --test tests/core.test.mjs",

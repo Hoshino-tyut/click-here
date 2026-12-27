@@ -23,6 +23,7 @@
     const { box: b, side } = steps[i];
     const W = main.clientWidth,
       H = main.clientHeight;
+    if (W <= 24 || H <= 24) return;
     const fit = Math.min(
       (W - 24) / img.naturalWidth,
       (H - 24) / img.naturalHeight,
@@ -182,7 +183,8 @@
     if (e.key.toLowerCase() === "r") change(0);
     if (e.key.toLowerCase() === "f") $("#view").click();
   };
-  window.onresize = layout;
+  // A cached image can load before the preview iframe has a layout box.
+  new ResizeObserver(layout).observe(main);
   view();
   show();
 })();
